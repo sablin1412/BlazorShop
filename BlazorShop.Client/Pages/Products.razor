@@ -1,0 +1,233 @@
+@page "/products"
+@using BlazorShop.Client.Models
+@using BlazorShop.Client.Services
+@inject ProductService ProductService
+
+<div class="d-flex justify-content-between align-items-end mb-5">
+    <div>
+        <h1 class="fw-bold m-0" style="font-size: 2rem;">Ваш каталог</h1>
+        <p class="text-muted m-0">Управляйте продуктами и отслеживайте запасы в реальном времени.</p>
+    </div>
+    <button class="btn btn-primary" @onclick="ShowAddForm">
+        <i class="bi bi-plus-lg me-2"></i> Новый продукт
+    </button>
+</div>
+
+@if (products == null)
+{
+    <div class="d-flex justify-content-center my-5">
+        <div class="spinner-grow text-primary" role="status">
+            <span class="visually-hidden">Загрузка...</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div>
+                <span class="stat-label">Продукты</span>
+                <span class="stat-number">@products.Count</span>
+            </div>
+            <div class="stat-icon-wrap" style="background: rgba(79, 70, 229, 0.1); color: var(--primary);">
+                <i class="bi bi-box"></i>
+            </div>
+        </div>
+        <div class="stat-box">
+            <div>
+                <span class="stat-label">Капитализация</span>
+                <span class="stat-number">@products.Sum(p => p.Price * p.InStock).ToString("N0") ₽</span>
+            </div>
+            <div class="stat-icon-wrap" style="background: rgba(16, 185, 129, 0.1); color: var(--success);">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+        </div>
+        <div class="stat-box">
+            <div>
+                <span class="stat-label">Запасы</span>
+                <span class="stat-number">@products.Sum(p => p.InStock) шт.</span>
+            </div>
+            <div class="stat-icon-wrap" style="background: rgba(245, 158, 11, 0.1); color: var(--warning);">
+                <i class="bi bi-archive"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="product-grid">
+        @foreach (var product in products)
+        {
+            <div class="item-card">
+                <div class="item-body">
+                    <span class="item-tag">@product.Category</span>
+                    <h3 class="item-name">@product.Name</h3>
+                    <p class="item-desc">@product.Description</p>
+                    <div class="small fw-semibold text-muted">
+                        <i class="bi bi-check2-circle text-success me-1"></i> На складе: @product.InStock
+                    </div>
+                </div>
+                
+                <div class="item-footer">
+                    <div class="item-price">@product.Price.ToString("N0") ₽</div>
+                    <div class="d-flex gap-2">
+                        <button class="action-btn" @onclick="() => EditProduct(product)" title="Редактировать">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                        <button class="action-btn delete" @onclick="() => ConfirmDelete(product)" title="Удалить">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (showForm)
+{
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5)" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="fw-bold">@(currentProduct.Id == 0 ? "Создание продукта" : "Настройка продукта")</h5>
+                    <button type="button" class="btn-close" @onclick="CloseForm"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <EditForm Model="@currentProduct" OnValidSubmit="SaveProduct">
+                        <DataAnnotationsValidator />
+                        
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Название</label>
+                            <InputText class="form-control" @bind-Value="currentProduct.Name" />
+                            <ValidationMessage For="@(() => currentProduct.Name)" class="text-danger small" />
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold">Цена</label>
+                                <InputNumber class="form-control" @bind-Value="currentProduct.Price" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold">Запас</label>
+                                <InputNumber class="form-control" @bind-Value="currentProduct.InStock" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Категория</label>
+                            <InputSelect class="form-select" @bind-Value="currentProduct.Category">
+                                <option value="Электроника">Электроника</option>
+                                <option value="Аксессуары">Аксессуары</option>
+                                <option value="Мебель">Мебель</option>
+                                <option value="Бытовая техника">Бытовая техника</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Описание</label>
+                            <InputTextArea class="form-control" @bind-Value="currentProduct.Description" rows="3" />
+                        </div>
+
+                        <div class="d-flex gap-2 pt-2">
+                            <button type="submit" class="btn btn-primary w-100 py-2">Сохранить изменения</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showDeleteConfirmation)
+{
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5)" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content text-center p-4">
+                <div class="mb-3">
+                    <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 64px; height: 64px;">
+                        <i class="bi bi-trash3 text-danger fs-3"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold">Удалить @productToDelete?.Name?</h5>
+                <p class="text-muted small mb-4">Это действие удалит продукт из базы данных навсегда.</p>
+                <div class="d-flex flex-column gap-2">
+                    <button class="btn btn-danger py-2" @onclick="DeleteConfirmed">Удалить</button>
+                    <button class="btn btn-light py-2" @onclick="() => showDeleteConfirmation = false">Отмена</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Product>? products;
+    private Product currentProduct = new();
+    private bool showForm = false;
+    private bool showDeleteConfirmation = false;
+    private Product? productToDelete;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        try
+        {
+            products = await ProductService.GetProductsAsync();
+        }
+        catch (Exception ex)
+        {
+            products = new List<Product>();
+        }
+    }
+
+    private void ShowAddForm()
+    {
+        currentProduct = new Product { Category = "Электроника" };
+        showForm = true;
+    }
+
+    private void EditProduct(Product product)
+    {
+        currentProduct = new Product
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Price = product.Price,
+            Description = product.Description,
+            Category = product.Category,
+            InStock = product.InStock
+        };
+        showForm = true;
+    }
+
+    private void CloseForm() => showForm = false;
+
+    private async Task SaveProduct()
+    {
+        if (currentProduct.Id == 0)
+            await ProductService.AddProductAsync(currentProduct);
+        else
+            await ProductService.UpdateProductAsync(currentProduct);
+        
+        showForm = false;
+        await LoadProducts();
+    }
+
+    private void ConfirmDelete(Product product)
+    {
+        productToDelete = product;
+        showDeleteConfirmation = true;
+    }
+
+    private async Task DeleteConfirmed()
+    {
+        if (productToDelete != null)
+        {
+            await ProductService.DeleteProductAsync(productToDelete.Id);
+            showDeleteConfirmation = false;
+            await LoadProducts();
+        }
+    }
+}

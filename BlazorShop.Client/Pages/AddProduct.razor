@@ -1,0 +1,70 @@
+@page "/add-product"
+@using BlazorShop.Client.Models
+@using BlazorShop.Client.Services
+@inject ProductService ProductService
+@inject NavigationManager Navigation
+
+<div class="mb-4">
+    <h2 class="fw-bold m-0">Добавить новый товар</h2>
+    <p class="text-muted m-0">Заполните форму для добавления товара в каталог</p>
+</div>
+
+<div class="card border-0 shadow-sm p-4" style="max-width: 800px; background-color: var(--card-bg);">
+    <EditForm Model="@product" OnValidSubmit="HandleSubmit">
+        <DataAnnotationsValidator />
+        
+        <div class="mb-3">
+            <label class="form-label text-muted small fw-bold">Название</label>
+            <InputText class="form-control" @bind-Value="product.Name" placeholder="Напр. Монитор LG UltraGear" />
+            <ValidationMessage For="@(() => product.Name)" class="text-danger small" />
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label text-muted small fw-bold">Цена (₽)</label>
+                <InputNumber class="form-control" @bind-Value="product.Price" />
+                <ValidationMessage For="@(() => product.Price)" class="text-danger small" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label text-muted small fw-bold">Количество на складе</label>
+                <InputNumber class="form-control" @bind-Value="product.InStock" />
+                <ValidationMessage For="@(() => product.InStock)" class="text-danger small" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label text-muted small fw-bold">Категория</label>
+            <InputSelect class="form-select" @bind-Value="product.Category">
+                <option value="Электроника">Электроника</option>
+                <option value="Аксессуары">Аксессуары</option>
+                <option value="Мебель">Мебель</option>
+                <option value="Бытовая техника">Бытовая техника</option>
+            </InputSelect>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label text-muted small fw-bold">Описание</label>
+            <InputTextArea class="form-control" @bind-Value="product.Description" rows="4" placeholder="Подробное описание характеристик товара..." />
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-5">Создать товар</button>
+            <button type="button" class="btn btn-light px-4" @onclick="GoBack">Отмена</button>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private Product product = new() { Category = "Электроника" };
+
+    private async Task HandleSubmit()
+    {
+        await ProductService.AddProductAsync(product);
+        Navigation.NavigateTo("/products");
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/products");
+    }
+}
